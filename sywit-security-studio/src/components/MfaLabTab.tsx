@@ -93,7 +93,7 @@ export default function MfaLabTab({ securityMode }: MfaLabTabProps) {
 
           <div className="bg-recess border border-rule rounded p-4 text-center space-y-3">
             <p className="font-mono text-[10.5px] text-ink-dim">
-              Sywit Portal ({ARCH_META.seedAdmin.email})
+              Contoh Edukasi RFC 6238 ({ARCH_META.seedAdmin.email})
             </p>
             <div className="font-mono text-4xl font-bold tracking-[0.22em] text-sig-ok select-all">
               {totp ? `${totp.code.slice(0, 3)} ${totp.code.slice(3)}` : '--- ---'}

@@ -26,6 +26,13 @@ JWT_SECRET = os.getenv("JWT_SECRET", "sywit-dev-secret-key-change-in-production-
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRE_HOURS = int(os.getenv("JWT_EXPIRE_HOURS", "12"))
 COOKIE_NAME = "sywit_session"
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").strip().lower() in ("1", "true", "yes")
+
+# Brute-force & replay protection (active when SECURITY_MODE=secure)
+LOGIN_MAX_ATTEMPTS = int(os.getenv("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_LOCK_WINDOW_SEC = int(os.getenv("LOGIN_LOCK_WINDOW_SEC", "300"))
+MFA_MAX_ATTEMPTS = int(os.getenv("MFA_MAX_ATTEMPTS", "5"))
+SESSION_IDLE_TIMEOUT_MIN = int(os.getenv("SESSION_IDLE_TIMEOUT_MIN", "15"))
 
 MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB in secure mode
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".xlsx", ".docx", ".csv"}

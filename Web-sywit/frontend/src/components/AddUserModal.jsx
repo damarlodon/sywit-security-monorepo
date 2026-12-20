@@ -1,8 +1,18 @@
 import React, { useState } from 'react'
-import { X, UserPlus, CheckCircle2, Copy } from 'lucide-react'
+import { X, UserPlus, CheckCircle2, ShieldCheck, Check, Circle } from 'lucide-react'
 import { apiRequest } from '../api'
 
 const DEPARTMENTS = ['Keuangan', 'SDM', 'Operasional', 'R&D']
+
+function getPasswordChecks(pw) {
+  return [
+    { label: 'Min. 8 karakter', ok: pw.length >= 8 },
+    { label: 'Huruf besar (A-Z)', ok: /[A-Z]/.test(pw) },
+    { label: 'Huruf kecil (a-z)', ok: /[a-z]/.test(pw) },
+    { label: 'Angka (0-9)', ok: /\d/.test(pw) },
+    { label: 'Simbol (!@#$%...)', ok: /[^A-Za-z0-9]/.test(pw) },
+  ]
+}
 
 export default function AddUserModal({ open, onClose, onCreated }) {
   const [form, setForm] = useState({
@@ -63,7 +73,7 @@ export default function AddUserModal({ open, onClose, onCreated }) {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">Tambah Akun Karyawan</h3>
-              <p className="text-xs text-slate-500">Kunci MFA TOTP dibuat otomatis untuk login aman</p>
+              <p className="text-xs text-slate-500">Karyawan wajib daftar MFA sendiri saat login pertama (Opsi B)</p>
             </div>
           </div>
           <button
@@ -86,27 +96,17 @@ export default function AddUserModal({ open, onClose, onCreated }) {
                 {createdInfo.user.full_name} ({createdInfo.user.email}) · {createdInfo.user.department}
               </p>
             </div>
-            {createdInfo.mfa_setup?.qr_code && (
-              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 inline-flex flex-col items-center gap-2">
-                <img
-                  src={createdInfo.mfa_setup.qr_code}
-                  alt="QR Code MFA"
-                  className="w-36 h-36 rounded-lg bg-white p-1.5 border border-slate-200"
-                />
-                <div className="flex items-center gap-1.5 text-xs font-mono text-slate-700 bg-white px-2.5 py-1 rounded-md border border-slate-200">
-                  <span>{createdInfo.mfa_setup.secret}</span>
-                  <button
-                    type="button"
-                    onClick={() => navigator.clipboard?.writeText(createdInfo.mfa_setup.secret)}
-                    className="text-sywit-600 hover:text-sywit-700"
-                    title="Salin secret"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <p className="text-[11px] text-slate-500">Berikan QR / secret ini untuk Google/Microsoft Authenticator</p>
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-left space-y-1.5 max-w-sm mx-auto">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+                <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Menunggu Pendaftaran MFA Mandiri</span>
               </div>
-            )}
+              <p className="text-[11.5px] text-amber-800 leading-relaxed">
+                Demi keamanan, QR Code &amp; secret Authenticator tidak ditampilkan kepada Admin.
+                Saat <strong>{createdInfo.user.full_name}</strong> login pertama kali, sistem otomatis
+                meminta scan QR &amp; verifikasi 6 digit OTP di perangkat miliknya.
+              </p>
+            </div>
             <div>
               <button
                 type="button"
@@ -155,12 +155,29 @@ export default function AddUserModal({ open, onClose, onCreated }) {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Min. 8 karakter (huruf besar, kecil, angka, simbol)"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sywit-600/20 focus:border-sywit-600"
                 />
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                  {getPasswordChecks(form.password).map((rule) => (
+                    <span
+                      key={rule.label}
+                      className={`inline-flex items-center gap-1 text-[10.5px] font-medium ${
+                        rule.ok ? 'text-emerald-700' : 'text-slate-400'
+                      }`}
+                    >
+                      {rule.ok ? (
+                        <Check className="w-3 h-3 text-emerald-600" />
+                      ) : (
+                        <Circle className="w-2.5 h-2.5" />
+                      )}
+                      {rule.label}
+                    </span>
+                  ))}
+                </div>
               </div>
 
               <div>
@@ -199,11 +216,12 @@ export default function AddUserModal({ open, onClose, onCreated }) {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Ekstensi</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Ekstensi Telepon</label>
                 <input
                   type="text"
                   value={form.extension}
                   onChange={(e) => setForm({ ...form, extension: e.target.value })}
+                  placeholder="cth. Ext. 220"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sywit-600/20 focus:border-sywit-600"
                 />
               </div>

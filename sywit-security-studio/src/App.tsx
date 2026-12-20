@@ -15,8 +15,9 @@ import DdosSimulatorTab from './components/DdosSimulatorTab';
 import MfaLabTab from './components/MfaLabTab';
 import SqliRbacTab from './components/SqliRbacTab';
 import IncidentClinicTab from './components/IncidentClinicTab';
+import IsoComplianceTab from './components/IsoComplianceTab';
 
-type TabId = 'blueprint' | 'ddos' | 'mfa' | 'sqli' | 'clinic';
+type TabId = 'blueprint' | 'ddos' | 'mfa' | 'sqli' | 'clinic' | 'iso';
 
 const TABS: { id: TabId; code: string; label: string; icon: typeof Map }[] = [
   { id: 'blueprint', code: '01', label: 'Peta Arsitektur', icon: Map },
@@ -24,6 +25,7 @@ const TABS: { id: TabId; code: string; label: string; icon: typeof Map }[] = [
   { id: 'mfa', code: '03', label: 'Lab MFA (TOTP)', icon: KeyRound },
   { id: 'sqli', code: '04', label: 'SQLi & RBAC', icon: Database },
   { id: 'clinic', code: '05', label: 'Klinik Insiden', icon: AlertTriangle },
+  { id: 'iso', code: '06', label: 'ISO 27001', icon: ShieldCheck },
 ];
 
 export default function App() {
@@ -80,11 +82,11 @@ export default function App() {
           {/* Brand Title Block */}
           <div className="flex items-center gap-3">
             <div
-              className={`rounded border border-rule-strong bg-paper text-[#152223] flex items-center justify-center font-mono font-bold shadow ${
-                presentationMode ? 'w-7 h-7 text-[11px]' : 'w-9 h-9 text-xs'
+              className={`rounded border border-white/25 bg-white flex items-center justify-center shadow overflow-hidden ${
+                presentationMode ? 'w-7 h-7 p-0.5' : 'w-9 h-9 p-1'
               }`}
             >
-              SW
+              <img src="/sywit-icon.png" alt="Sywit" className="w-full h-full object-contain" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -229,6 +231,7 @@ export default function App() {
           />
         )}
         {activeTab === 'clinic' && <IncidentClinicTab />}
+        {activeTab === 'iso' && <IsoComplianceTab />}
       </main>
 
       {/* Footer (hidden in Presentation Mode so the entire laptop screen is dedicated to the architecture) */}

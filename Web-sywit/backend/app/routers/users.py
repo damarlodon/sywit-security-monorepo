@@ -1,18 +1,19 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
+from ..config import SECURITY_MODE
 from ..database import get_db
 from ..models import ActivityLog, Notification, User
 from ..schemas import CreateUserRequest, UpdateUserRequest
 from ..security import (
-    build_otpauth_uri,
-    generate_qr_data_url,
     generate_totp_secret,
     get_current_user,
     hash_password,
+    log_security_event,
     require_admin,
     serialize_user,
+    validate_strong_password,
 )
 
 router = APIRouter(tags=["Users & Directory"])
@@ -67,7 +68,8 @@ def list_users(
             "total_employees": len(users),
             "online_count": len([u for u in users if u.is_online]),
             "department_count": len({u.department for u in users}),
-            "mfa_active_count": len([u for u in users if u.is_mfa_enabled]),
+            "mfa_active_count": len([u for u in users if u.is_mfa_enabled and u.mfa_enrolled]),
+            "mfa_pending_count": len([u for u in users if u.is_mfa_enabled and not u.mfa_enrolled]),
             "global_total_employees": len(all_users),
             "global_online_count": len([u for u in all_users if u.is_online]),
             "global_department_count": len(dept_counts),
@@ -79,6 +81,7 @@ def list_users(
 @router.post("/api/admin/users", status_code=status.HTTP_201_CREATED)
 def create_user(
     payload: CreateUserRequest,
+    request: Request,
     admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -89,10 +92,17 @@ def create_user(
             detail="Email tersebut sudah terdaftar.",
         )
 
+    if SECURITY_MODE == "secure":
+        pw_err = validate_strong_password(payload.password)
+        if pw_err:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=pw_err)
+
     role = payload.role.strip().lower()
     if role not in ("administrator", "karyawan"):
         role = "karyawan"
 
+    # Opsi B (First-Time Login Enrollment): account starts with mfa_enrolled=False
+    # so the employee privately scans QR & verifies OTP on first login; Admin never sees the secret.
     totp_secret = generate_totp_secret()
     new_user = User(
         full_name=payload.full_name.strip(),
@@ -105,35 +115,43 @@ def create_user(
         location=(payload.location or "Kantor Pusat, Lt. 4").strip(),
         totp_secret=totp_secret,
         is_mfa_enabled=True,
+        mfa_enrolled=False,
+        last_totp_step=None,
         is_online=False,
     )
     db.add(new_user)
     db.add(
         ActivityLog(
             user_id=admin_user.id,
-            action_text=f"menambahkan akun baru {new_user.full_name} ({new_user.department})",
+            action_text=f"menambahkan akun baru {new_user.full_name} ({new_user.department}) — menunggu daftar MFA",
         )
     )
     db.add(
         Notification(
             user_id=None,
             title="Akun Karyawan Baru Dibuat",
-            message=f"{admin_user.full_name} membuat akun {new_user.full_name} ({new_user.email}) dengan role {new_user.role}.",
+            message=f"{admin_user.full_name} membuat akun {new_user.full_name} ({new_user.email}) dengan role {new_user.role}. Karyawan wajib mendaftarkan MFA saat login pertama.",
             type="account_created",
             is_read=False,
         )
     )
     db.commit()
     db.refresh(new_user)
+    log_security_event(
+        db,
+        "USER_CREATED",
+        "success",
+        f"Admin membuat akun {new_user.email} ({new_user.department}, role={new_user.role}, Opsi B MFA pending)",
+        request=request,
+        user=admin_user,
+        severity="info",
+    )
 
-    uri = build_otpauth_uri(new_user.email, totp_secret)
     return {
-        "message": "Akun karyawan berhasil dibuat.",
+        "message": "Akun karyawan berhasil dibuat. Karyawan wajib memindai QR MFA sendiri saat login pertama.",
         "user": serialize_user(new_user),
-        "mfa_setup": {
-            "secret": totp_secret,
-            "qr_code": generate_qr_data_url(uri),
-        },
+        "mfa_enrollment_required": True,
+        "mfa_status": "pending_first_login",
     }
 
 
@@ -141,6 +159,7 @@ def create_user(
 def update_user(
     user_id: int,
     payload: UpdateUserRequest,
+    request: Request,
     admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -169,12 +188,22 @@ def update_user(
     )
     db.commit()
     db.refresh(target)
+    log_security_event(
+        db,
+        "USER_UPDATED",
+        "success",
+        f"Admin memperbarui profil akun {target.email}",
+        request=request,
+        user=admin_user,
+        severity="info",
+    )
     return {"user": serialize_user(target)}
 
 
 @router.post("/api/admin/users/{user_id}/reset-mfa")
 def admin_reset_mfa(
     user_id: int,
+    request: Request,
     admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -182,28 +211,40 @@ def admin_reset_mfa(
     if not target:
         raise HTTPException(status_code=404, detail="Pengguna tidak ditemukan.")
 
-    new_secret = generate_totp_secret()
-    target.totp_secret = new_secret
+    # Rotate secret & force employee self-enrollment on next login (HP baru).
+    # Admin never sees the new private TOTP secret/QR.
+    target.totp_secret = generate_totp_secret()
     target.is_mfa_enabled = True
+    target.mfa_enrolled = False
+    target.last_totp_step = None
     db.add(
         ActivityLog(
             user_id=admin_user.id,
-            action_text=f"mereset MFA Authenticator milik {target.full_name}",
+            action_text=f"mereset MFA Authenticator milik {target.full_name} (wajib daftar ulang di HP baru)",
         )
     )
     db.add(
         Notification(
             user_id=target.id,
             title="MFA Direset Administrator",
-            message=f"{admin_user.full_name} mereset kode TOTP Authenticator akun Anda.",
+            message=f"{admin_user.full_name} mereset Authenticator akun Anda. Pindai QR baru saat login berikutnya.",
             type="security",
             is_read=False,
         )
     )
     db.commit()
-    uri = build_otpauth_uri(target.email, new_secret)
+    db.refresh(target)
+    log_security_event(
+        db,
+        "MFA_RESET_BY_ADMIN",
+        "success",
+        f"Admin mereset kunci MFA milik {target.email} (HP baru wajib daftar ulang)",
+        request=request,
+        user=admin_user,
+        severity="warn",
+    )
     return {
-        "message": f"MFA untuk {target.full_name} berhasil direset.",
-        "secret": new_secret,
-        "qr_code": generate_qr_data_url(uri),
+        "message": f"Kunci MFA lama {target.full_name} sudah dihanguskan. Saat login berikutnya di HP baru, karyawan akan diminta memindai QR & verifikasi OTP baru secara mandiri.",
+        "user": serialize_user(target),
+        "mfa_status": "pending_re_enrollment",
     }

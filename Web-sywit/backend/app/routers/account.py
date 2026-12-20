@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from ..config import SECURITY_MODE
@@ -11,6 +11,8 @@ from ..security import (
     generate_totp_secret,
     get_current_user,
     hash_password,
+    log_security_event,
+    validate_strong_password,
     verify_password,
 )
 
@@ -20,6 +22,7 @@ router = APIRouter(prefix="/api/account", tags=["Account Settings"])
 @router.put("/password")
 def change_password(
     payload: ChangePasswordRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -33,6 +36,10 @@ def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Password baru harus berbeda dari password lama.",
         )
+    if SECURITY_MODE == "secure":
+        pw_err = validate_strong_password(payload.new_password)
+        if pw_err:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=pw_err)
 
     current_user.password_hash = hash_password(payload.new_password)
     db.add(
@@ -51,6 +58,15 @@ def change_password(
         )
     )
     db.commit()
+    log_security_event(
+        db,
+        "PASSWORD_CHANGED",
+        "success",
+        "Pengguna memperbarui password pribadi",
+        request=request,
+        user=current_user,
+        severity="info",
+    )
     return {"message": "Password berhasil diperbarui."}
 
 
@@ -68,12 +84,15 @@ def get_account_mfa(current_user: User = Depends(get_current_user)):
 
 @router.post("/mfa/reset")
 def reset_account_mfa(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     new_secret = generate_totp_secret()
     current_user.totp_secret = new_secret
     current_user.is_mfa_enabled = True
+    current_user.mfa_enrolled = True
+    current_user.last_totp_step = None
     db.add(
         ActivityLog(
             user_id=current_user.id,
@@ -81,6 +100,15 @@ def reset_account_mfa(
         )
     )
     db.commit()
+    log_security_event(
+        db,
+        "MFA_RESET_SELF",
+        "success",
+        "Pengguna mereset kunci MFA TOTP sendiri dari Pengaturan Akun",
+        request=request,
+        user=current_user,
+        severity="warn",
+    )
     uri = build_otpauth_uri(current_user.email, new_secret)
     return {
         "message": "Kunci MFA Authenticator berhasil direset. Pindai QR baru Anda.",

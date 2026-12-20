@@ -31,6 +31,8 @@ class User(Base):
     role = Column(String(30), nullable=False, default="karyawan")  # administrator | karyawan
     totp_secret = Column(String(64), nullable=False)
     is_mfa_enabled = Column(Boolean, default=True, nullable=False)
+    mfa_enrolled = Column(Boolean, default=False, nullable=False)
+    last_totp_step = Column(BigInteger, nullable=True)
     is_online = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
@@ -51,6 +53,7 @@ class FileRecord(Base):
     access_level = Column(String(40), nullable=False, default="semua_karyawan")
     # semua_karyawan | hanya_departemen | terbatas_manajemen
     status = Column(String(40), nullable=False, default="Selesai")
+    sha256_hash = Column(String(64), nullable=True)
     download_count = Column(Integer, nullable=False, default=0)
     is_favorite = Column(Boolean, default=False, nullable=False)
     uploaded_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -94,3 +97,18 @@ class SalesRecord(Base):
     revenue_idr = Column(BigInteger, nullable=False, default=0)
     target_idr = Column(BigInteger, nullable=False, default=0)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class SecurityAuditLog(Base):
+    """ISO/IEC 27001:2022 A.8.15 — Security audit trail."""
+    __tablename__ = "security_audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    actor_email = Column(String(150), nullable=False, default="anonymous", index=True)
+    ip_address = Column(String(64), nullable=False, default="unknown")
+    event_type = Column(String(64), nullable=False, index=True)
+    severity = Column(String(20), nullable=False, default="info", index=True)  # info | warn | critical
+    status = Column(String(20), nullable=False, default="success", index=True)  # success | blocked | failed
+    detail = Column(Text, nullable=False, default="")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)

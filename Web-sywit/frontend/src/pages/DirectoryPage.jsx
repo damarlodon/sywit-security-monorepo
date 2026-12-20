@@ -61,11 +61,17 @@ export default function DirectoryPage({
   }, [loadUsers])
 
   const handleResetMfa = async (targetUser) => {
-    if (!window.confirm(`Reset kunci MFA Authenticator untuk ${targetUser.full_name}?`)) return
+    if (
+      !window.confirm(
+        `Reset kunci MFA Authenticator untuk ${targetUser.full_name}?\n\nKunci di HP lama langsung hangus, dan ${targetUser.full_name} akan diminta memindai QR baru sendiri saat login berikutnya.`
+      )
+    )
+      return
     const res = await apiRequest(`/api/admin/users/${targetUser.id}/reset-mfa`, {
       method: 'POST',
     })
     setResetResult({ userName: targetUser.full_name, ...res })
+    await loadUsers()
   }
 
   const stats = data?.stats
@@ -148,7 +154,11 @@ export default function DirectoryPage({
           <div className="mt-2 text-[26px] font-bold text-slate-900">
             {stats?.mfa_active_count ?? 0} Terdaftar
           </div>
-          <p className="text-xs text-slate-400 mt-1">TOTP terverifikasi</p>
+          <p className="text-xs text-slate-400 mt-1">
+            {stats?.mfa_pending_count > 0
+              ? `${stats.mfa_pending_count} menunggu daftar mandiri`
+              : 'TOTP terverifikasi & terkunci'}
+          </p>
         </div>
       </div>
 
@@ -301,8 +311,24 @@ export default function DirectoryPage({
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500 inline-flex items-center gap-2"><Phone className="w-3.5 h-3.5" /> Ekstensi</span>
+                  <span className="text-slate-500 inline-flex items-center gap-2"><Phone className="w-3.5 h-3.5" /> Ekstensi Telepon</span>
                   <span className="font-semibold text-slate-800">{selectedUser.extension}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 inline-flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5" /> Status MFA</span>
+                  {selectedUser.is_mfa_enabled && selectedUser.mfa_enrolled ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700">
+                      Terdaftar &amp; Terkunci
+                    </span>
+                  ) : selectedUser.is_mfa_enabled ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700">
+                      Menunggu Daftar HP Baru
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-500">
+                      Nonaktif
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 inline-flex items-center gap-2"><MapPin className="w-3.5 h-3.5" /> Lokasi</span>
@@ -328,12 +354,20 @@ export default function DirectoryPage({
               )}
 
               {resetResult && (
-                <div className="mt-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-center space-y-2">
-                  <p className="text-xs font-semibold text-blue-900">
-                    QR MFA Baru — {resetResult.userName}
+                <div className="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 space-y-1.5 text-left">
+                  <p className="text-xs font-bold text-blue-900">
+                    MFA Direset — {resetResult.userName}
                   </p>
-                  <img src={resetResult.qr_code} alt="Reset MFA QR" className="w-28 h-28 mx-auto rounded-lg bg-white p-1 border border-blue-100" />
-                  <p className="text-[11px] font-mono text-blue-800">{resetResult.secret}</p>
+                  <p className="text-[11px] text-blue-800 leading-relaxed">
+                    {resetResult.message}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setResetResult(null)}
+                    className="text-[10.5px] font-semibold text-blue-700 hover:underline pt-1"
+                  >
+                    Tutup pemberitahuan
+                  </button>
                 </div>
               )}
             </div>

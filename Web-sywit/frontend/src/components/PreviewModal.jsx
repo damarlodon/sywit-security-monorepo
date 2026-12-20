@@ -1,5 +1,5 @@
 import React from 'react'
-import { X, Download, FileText } from 'lucide-react'
+import { X, Download, FileText, ShieldCheck, Copy } from 'lucide-react'
 import { formatFileSize, getAccessBadge } from '../utils/format'
 
 export default function PreviewModal({ file, onClose }) {
@@ -25,6 +25,18 @@ export default function PreviewModal({ file, onClose }) {
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${badge.className}`}>
                 {badge.label}
               </span>
+              {file.sha256_hash && (
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard?.writeText(file.sha256_hash)}
+                  title={`Salin checksum penuh: ${file.sha256_hash}`}
+                  className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 font-mono text-[10px] font-semibold hover:bg-emerald-100"
+                >
+                  <ShieldCheck className="w-3 h-3" />
+                  SHA-256: {file.sha256_hash.slice(0, 10)}…
+                  <Copy className="w-2.5 h-2.5" />
+                </button>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">

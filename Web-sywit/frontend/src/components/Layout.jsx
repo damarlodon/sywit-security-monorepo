@@ -6,6 +6,7 @@ import {
   TrendingUp,
   MessageSquare,
   Settings,
+  ShieldCheck,
   Search,
   ChevronDown,
   Building2,
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { id: 'directory', label: 'Direktori Karyawan', icon: Users },
   { id: 'reports', label: 'Laporan Penjualan', icon: TrendingUp },
   { id: 'collaboration', label: 'Kolaborasi Tim', icon: MessageSquare },
+  { id: 'audit', label: 'Audit Log', icon: ShieldCheck, adminOnly: true },
   { id: 'settings', label: 'Pengaturan Akun', icon: Settings },
 ]
 
@@ -98,7 +100,7 @@ export default function Layout({
 
       {/* Navigation */}
       <nav className="flex-1 space-y-1.5">
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === 'administrator').map((item) => {
           const Icon = item.icon
           const isActive = activePage === item.id
           return (

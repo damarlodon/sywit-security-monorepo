@@ -65,9 +65,9 @@ export const ARCH_META = {
   lastUpdated: '20 Des 2026',
   hostEnv: 'Ubuntu 24.04 LTS • Docker Engine + Compose v2',
   seedAdmin: {
-    email: 'damar@sywit.id',
-    passwordLabel: 'AdminSywit2026!',
-    totpSecret: 'JBSWY3DPEHPK3PXP',
+    email: 'demo@sywit.example',
+    passwordLabel: '•••••••• (Disamarkan)',
+    totpSecret: 'GEZDGNBVGY3TQOJQ', // RFC 6238 public educational vector (bukan secret produksi)
   },
   departments: ['Keuangan', 'SDM', 'Operasional', 'R&D'] as const,
 };
@@ -424,7 +424,8 @@ export const SCENARIOS: ScenarioSpec[] = [
     expectedCode: '429',
     summary:
       'Bot dari LAN terpercaya (172.28.0.0/24) lolos filter IP, tetapi langsung tertahan limit_req (api 5r/s, report 1r/s) dan limit_conn (10/IP).',
-    passCriteria: 'Mayoritas request bot → 429 Too Many Requests, CPU sywit-web stabil < 15%, user sah tetap responsif.',
+    passCriteria:
+      'Hasil uji nyata: 11.291 req (357.8 RPS), ~97.6% → 429 Too Many Requests (median 1 ms), RAM 79.86 MiB (31.2%), pulih 200 OK dalam 6.8 ms.',
   },
   {
     id: 5,
@@ -450,6 +451,7 @@ export const OBSERVED_BENCHMARKS = [
   { metric: 'Trafik Tembus ke sywit-web', vuln: '20.1 MB (tumbang)', secure: '59 kB (terlindungi)' },
   { metric: 'Status Bot (172.29.0.11–14)', vuln: '504 Gateway Timeout', secure: '100% 403 Forbidden (627.9 RPS)' },
   { metric: 'Akses Browser (172.30.0.1)', vuln: 'Hang / 504 setelah stop', secure: '200 OK dalam 16 ms' },
+  { metric: 'Skenario 4 (Internal 172.28.0.21–24)', vuln: 'Tanpa limit → 504', secure: '11.022× 429 (97.6%), median 1 ms, pulih 6.8 ms' },
 ];
 
 export const INCIDENT_CASES: IncidentCase[] = [
@@ -536,9 +538,9 @@ export const SAMPLE_SQL_FILES = [
 ];
 
 export const SAMPLE_SQL_USERS = [
-  { id: 1, name: 'Damar N.', email: 'damar@sywit.id', dept: 'Keuangan', role: 'administrator' },
-  { id: 2, name: 'Budi Santoso', email: 'budi@sywit.id', dept: 'R&D', role: 'karyawan' },
-  { id: 3, name: 'Siti Rahma', email: 'siti@sywit.id', dept: 'Keuangan', role: 'karyawan' },
-  { id: 4, name: 'Andi Pratama', email: 'andi@sywit.id', dept: 'Operasional', role: 'karyawan' },
-  { id: 5, name: 'Dewi Lestari', email: 'dewi@sywit.id', dept: 'SDM', role: 'karyawan' },
+  { id: 1, name: 'Damar N.', email: 'admin@sywit.example', dept: 'Keuangan', role: 'administrator' },
+  { id: 2, name: 'Budi Santoso', email: 'budi@sywit.example', dept: 'R&D', role: 'karyawan' },
+  { id: 3, name: 'Siti Rahma', email: 'siti@sywit.example', dept: 'Keuangan', role: 'karyawan' },
+  { id: 4, name: 'Andi Pratama', email: 'andi@sywit.example', dept: 'Operasional', role: 'karyawan' },
+  { id: 5, name: 'Dewi Lestari', email: 'dewi@sywit.example', dept: 'SDM', role: 'karyawan' },
 ];
