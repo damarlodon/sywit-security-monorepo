@@ -1,0 +1,44 @@
+# ==============================================================================
+# Sywit Security Monorepo — Root .gitignore
+# Only Web-sywit/ and sywit-security-studio/ are published to GitHub
+# ==============================================================================
+
+# Local-only folders (kept safely on disk, not uploaded)
+Dummy-Dos/
+sywit-security-lab/
+
+# Secrets & local environment files (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python / FastAPI
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local databases & runtime uploaded files
+*.db
+*.sqlite
+*.sqlite3
+Web-sywit/uploads/
+
+# Node.js / Vite / TypeScript
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+*.local
+
+# Logs, OS & editor temp files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

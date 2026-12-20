@@ -1,0 +1,48 @@
+services:
+  sywit-db:
+    image: postgres:16-alpine
+    container_name: sywit-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sywit_db}
+      POSTGRES_USER: ${POSTGRES_USER:-sywit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sywit_secret_2026}
+    volumes:
+      - sywit_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sywit} -d ${POSTGRES_DB:-sywit_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  sywit-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sywit-web
+    restart: unless-stopped
+    depends_on:
+      sywit-db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      SECURITY_MODE: ${SECURITY_MODE:-vulnerable}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      LOCAL_UPLOAD_DIR: /app/uploads
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sywit}:${POSTGRES_PASSWORD:-sywit_secret_2026}@sywit-db:5432/${POSTGRES_DB:-sywit_db}
+      JWT_SECRET: ${JWT_SECRET:-sywit-change-me-in-production-2026}
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
+      AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-sywit-files}
+    volumes:
+      - ./uploads:/app/uploads
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    cpus: "0.50"
+    mem_limit: 256m
+
+volumes:
+  sywit_pgdata:

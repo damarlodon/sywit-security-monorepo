@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-mat-deep: #121e1f;
+  --color-mat: #172628;
+  --color-board: #1b2c2e;
+  --color-board-elevated: #213436;
+  --color-recess: #0f191a;
+  --color-paper: #f1ede4;
+
+  --color-ink: #edf3ef;
+  --color-ink-muted: #9eb3ad;
+  --color-ink-dim: #6e857f;
+
+  --color-sig-ok: #2cc27e;
+  --color-sig-warn: #e5a93c;
+  --color-sig-danger: #e85656;
+  --color-sig-info: #4da3e8;
+  --color-sig-vpn: #9b87f5;
+
+  --color-rule: rgba(214, 232, 224, 0.14);
+  --color-rule-strong: rgba(214, 232, 224, 0.28);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background-color: var(--color-mat);
+  /* Industrial cutting-mat dual grid */
+  background-image:
+    linear-gradient(to right, rgba(214, 232, 224, 0.105) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(214, 232, 224, 0.105) 1px, transparent 1px),
+    linear-gradient(to right, rgba(214, 232, 224, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(214, 232, 224, 0.04) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-attachment: fixed;
+}
+
+/* Cutting-mat top & left ruler strips */
+.mat-ruler-top {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(214, 232, 224, 0.34) 0px,
+    rgba(214, 232, 224, 0.34) 1px,
+    transparent 1px,
+    transparent 12px
+  );
+  background-size: 120px 6px;
+  background-repeat: repeat-x;
+  background-position: bottom left;
+}
+
+.workbench-panel {
+  background: rgba(22, 36, 38, 0.94);
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 28px rgba(0, 0, 0, 0.28);
+  position: relative;
+}
+
+.workbench-panel-paper {
+  background: #f2eee5;
+  color: #162324;
+  border: 1px solid rgba(22, 35, 36, 0.22);
+  border-radius: 6px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* Corner registration ticks (drafting/cutting-mat signature detail) */
+.reg-corners {
+  position: relative;
+}
+.reg-corners::before,
+.reg-corners::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  border-color: rgba(214, 232, 224, 0.48);
+  border-style: solid;
+}
+.reg-corners::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1.5px 0 0 1.5px;
+}
+.reg-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+/* Packet flow animations for Blueprint SVG & DDoS Simulator */
+@keyframes dash-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dash-flow-fast {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pulse-lamp {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.flow-line {
+  stroke-dasharray: 6 6;
+  animation: dash-flow 1.4s linear infinite;
+}
+
+.flow-line-fast {
+  stroke-dasharray: 5 4;
+  animation: dash-flow-fast 0.42s linear infinite;
+}
+
+.lamp-pulse {
+  animation: pulse-lamp 1.3s ease-in-out infinite;
+}
+
+/* Clean custom scrollbars */
+.wb-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.wb-scroll::-webkit-scrollbar-thumb {
+  background: rgba(214, 232, 224, 0.24);
+  border-radius: 3px;
+}
+.wb-scroll::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.16);
+}
